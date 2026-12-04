@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/pc_station.gd" id="1_pc"]
+
+[node name="PCStation" type="StaticBody3D"]
+collision_layer = 1
+collision_mask = 1
+script = ExtResource("1_pc")
