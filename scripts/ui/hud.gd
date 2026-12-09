@@ -11,6 +11,8 @@ var crosshair: ColorRect
 var prompt_panel: PanelContainer
 var prompt_label: Label
 var secondary_label: Label
+var carry_banner: PanelContainer
+var carry_label: Label
 var toast_vbox: VBoxContainer
 var player_ref: PlayerController = null
 
@@ -33,6 +35,7 @@ func _process(_delta: float) -> void:
 	if GameState.is_ui_open:
 		crosshair.visible = false
 		prompt_panel.visible = false
+		carry_banner.visible = false
 		return
 
 	crosshair.visible = true
@@ -40,6 +43,11 @@ func _process(_delta: float) -> void:
 		player_ref = get_tree().get_first_node_in_group("player") as PlayerController
 	if player_ref == null:
 		return
+
+	var is_carrying: bool = player_ref.placement.is_placing
+	carry_banner.visible = is_carrying
+	if is_carrying:
+		carry_label.text = "SEDANG MEMBAWA: " + player_ref.placement.get_carrying_item_name()
 
 	var has_prompt: bool = not player_ref.current_prompt.is_empty()
 	prompt_panel.visible = has_prompt
@@ -153,6 +161,37 @@ func _build_ui() -> void:
 	secondary_label = _make_label("", 14, Color(0.75, 0.90, 1.0))
 	secondary_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pvbox.add_child(secondary_label)
+
+	# Carried Item Banner (so player always clearly sees what box/part is in hand!)
+	carry_banner = PanelContainer.new()
+	carry_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	carry_banner.offset_left = -240
+	carry_banner.offset_right = 240
+	carry_banner.offset_top = 78
+	carry_banner.offset_bottom = 116
+	carry_banner.visible = false
+	carry_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c_style := StyleBoxFlat.new()
+	c_style.bg_color = Color(0.10, 0.36, 0.24, 0.92)
+	c_style.border_color = Color(0.32, 0.96, 0.58)
+	c_style.border_width_left = 2
+	c_style.border_width_right = 2
+	c_style.border_width_top = 2
+	c_style.border_width_bottom = 2
+	c_style.corner_radius_top_left = 8
+	c_style.corner_radius_top_right = 8
+	c_style.corner_radius_bottom_left = 8
+	c_style.corner_radius_bottom_right = 8
+	c_style.content_margin_left = 14
+	c_style.content_margin_right = 14
+	c_style.content_margin_top = 6
+	c_style.content_margin_bottom = 6
+	carry_banner.add_theme_stylebox_override("panel", c_style)
+	add_child(carry_banner)
+
+	carry_label = _make_label("", 16, Color(0.95, 1.0, 0.92))
+	carry_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	carry_banner.add_child(carry_label)
 
 	# Bottom-Left Controls legend
 	var ctrl_lbl := _make_label("WASD Jalan | Shift Lari | E Interaksi | G Pindah Furnitur | R Putar | ESC Kursor", 13, Color(0.92, 0.95, 0.98, 0.85))
