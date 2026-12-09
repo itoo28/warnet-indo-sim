@@ -107,10 +107,21 @@ static func get_wall_paint(key: String, base_color: Color) -> StandardMaterial3D
 	mat.albedo_texture = ImageTexture.create_from_image(img)
 	mat.normal_enabled = true
 	mat.normal_texture = _make_normal_from_heights(heights, size, size, 1.5)
-	mat.normal_scale = 0.35
+	mat.normal_scale = 0.22
 	mat.uv1_scale = Vector3(5.0, 2.5, 1.0)
-	mat.roughness = 0.84
+	mat.roughness = 0.86
 	_cache[cache_key] = mat
+	return mat
+
+
+static func get_ceiling_gypsum() -> StandardMaterial3D:
+	if _cache.has("ceiling_gypsum"):
+		return _cache["ceiling_gypsum"]
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.93, 0.93, 0.91)
+	mat.roughness = 0.92
+	mat.metallic = 0.0
+	_cache["ceiling_gypsum"] = mat
 	return mat
 
 

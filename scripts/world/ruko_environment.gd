@@ -61,7 +61,7 @@ func _build_interior() -> void:
 	var wall_mat := ProceduralMaterials.get_wall_paint("ruko_mint", Color(0.86, 0.90, 0.87))
 	var accent_mat := ProceduralMaterials.get_wall_paint("ruko_trim", Color(0.18, 0.38, 0.31))
 	var plinth_mat := ProceduralMaterials.get_brushed_metal("plinth", Color(0.28, 0.27, 0.25), 0.35, 0.15)
-	var ceiling_mat := ProceduralMaterials.get_wall_paint("ceiling", Color(0.92, 0.92, 0.90))
+	var ceiling_mat := ProceduralMaterials.get_ceiling_gypsum()
 	var grid_mat := ProceduralMaterials.get_brushed_metal("ceil_grid", Color(0.75, 0.76, 0.78), 0.35, 0.6)
 
 	# Main Ruko Floor (12m x 12m, X: -6..6, Z: -6..6)
@@ -112,9 +112,10 @@ func _build_back_room() -> void:
 	_add_box(self, Vector3(-4.75, 0.06, -2.70), Vector3(2.5, 0.12, 0.04), plinth_mat, false, "BackPlinth")
 
 	var label := Label3D.new()
+	label.double_sided = false
 	label.text = "RUANG ISTIRAHAT\nOPERATOR"
-	label.font_size = 30
-	label.pixel_size = 0.0042
+	label.font_size = 28
+	label.pixel_size = 0.0038
 	label.modulate = Color(0.14, 0.26, 0.20)
 	label.position = Vector3(-4.4, 2.15, -2.69)
 	add_child(label)
@@ -166,20 +167,22 @@ func _build_shopfront_and_signage() -> void:
 	_add_box(self, Vector3(0.0, 3.26, 6.30), Vector3(11.1, 0.09, 0.24), banner_trim, false, "BannerTrimBot")
 
 	var sign_title := Label3D.new()
+	sign_title.double_sided = false
 	sign_title.text = "WARNET INDO 24 JAM"
-	sign_title.font_size = 98
-	sign_title.outline_size = 14
+	sign_title.font_size = 92
+	sign_title.outline_size = 12
 	sign_title.outline_modulate = Color(0.02, 0.05, 0.14)
 	sign_title.modulate = Color(1.0, 0.86, 0.18)
-	sign_title.pixel_size = 0.0085
+	sign_title.pixel_size = 0.0078
 	sign_title.position = Vector3(0.0, 4.08, 6.39)
 	add_child(sign_title)
 
 	var sign_sub := Label3D.new()
+	sign_sub.double_sided = false
 	sign_sub.text = "HIGH SPEED FIBER  |  RTX GAMING AREA  |  PRINT & SCAN  |  FULL AC"
-	sign_sub.font_size = 38
+	sign_sub.font_size = 34
 	sign_sub.modulate = Color(0.95, 0.98, 1.0)
-	sign_sub.pixel_size = 0.006
+	sign_sub.pixel_size = 0.0048
 	sign_sub.position = Vector3(0.0, 3.54, 6.39)
 	add_child(sign_sub)
 
@@ -230,7 +233,7 @@ func _build_interior_equipment_and_posters() -> void:
 		Color(1.0, 1.0, 0.96)
 	)
 	_add_poster(
-		Vector3(-5.94, 2.05, -0.3),
+		Vector3(-5.94, 2.05, -1.45),
 		Vector3(0.0, 90.0, 0.0),
 		Vector2(1.55, 1.08),
 		Color(0.08, 0.19, 0.42),
@@ -242,9 +245,10 @@ func _build_interior_equipment_and_posters() -> void:
 	var zone_mat := ProceduralMaterials.get_solid("drop_zone", Color(0.86, 0.64, 0.12), 0.72)
 	_add_box(self, Vector3(3.2, 0.012, 7.35), Vector3(2.6, 0.024, 1.8), zone_mat, false, "DeliveryZoneMat")
 	var zone_lbl := Label3D.new()
+	zone_lbl.double_sided = false
 	zone_lbl.text = "ZONA KURIR TOKONET.ID"
-	zone_lbl.font_size = 34
-	zone_lbl.pixel_size = 0.005
+	zone_lbl.font_size = 30
+	zone_lbl.pixel_size = 0.0042
 	zone_lbl.modulate = Color(0.12, 0.10, 0.05)
 	zone_lbl.position = Vector3(3.2, 0.04, 7.35)
 	zone_lbl.rotation_degrees.x = -90.0
@@ -262,11 +266,14 @@ func _add_poster(pos: Vector3, rot_deg: Vector3, size: Vector2, bg_color: Color,
 	mat.roughness = 0.55
 	_add_box(holder, Vector3(0.0, 0.0, 0.008), Vector3(size.x, size.y, 0.016), mat, false, "PosterBoard")
 	var lbl := Label3D.new()
+	lbl.double_sided = false
 	lbl.text = text
-	lbl.font_size = 28
-	lbl.pixel_size = 0.0038
+	lbl.font_size = 24
+	lbl.pixel_size = 0.0032
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.width = (size.x - 0.18) / lbl.pixel_size
 	lbl.modulate = text_color
-	lbl.position = Vector3(0.0, 0.0, 0.024)
+	lbl.position = Vector3(0.0, 0.0, 0.022)
 	holder.add_child(lbl)
 	add_child(holder)
 
@@ -299,17 +306,19 @@ func _build_exterior_street() -> void:
 	_add_box(self, Vector3(11.5, 2.6, 0.2), Vector3(10.6, 5.4, 12.2), right_ruko_mat, true, "NeighborRight")
 
 	var warkop_lbl := Label3D.new()
+	warkop_lbl.double_sided = false
 	warkop_lbl.text = "WARKOP & INDOMIE 24 JAM"
-	warkop_lbl.font_size = 64
-	warkop_lbl.pixel_size = 0.008
+	warkop_lbl.font_size = 56
+	warkop_lbl.pixel_size = 0.0068
 	warkop_lbl.modulate = Color(0.92, 0.24, 0.15)
 	warkop_lbl.position = Vector3(-11.0, 3.9, 6.38)
 	add_child(warkop_lbl)
 
 	var konter_lbl := Label3D.new()
+	konter_lbl.double_sided = false
 	konter_lbl.text = "KONTER PULSA & VOUCHER GAME"
-	konter_lbl.font_size = 60
-	konter_lbl.pixel_size = 0.008
+	konter_lbl.font_size = 52
+	konter_lbl.pixel_size = 0.0068
 	konter_lbl.modulate = Color(0.08, 0.22, 0.52)
 	konter_lbl.position = Vector3(11.2, 3.9, 6.38)
 	add_child(konter_lbl)
@@ -374,9 +383,9 @@ func _build_neon_lights() -> void:
 		var tube_b := _add_cyl(self, p + Vector3(0.0, -0.01, 0.05), 0.022, 0.022, 1.46, housing_mat, Vector3(0.0, 0.0, 90.0))
 
 		var light := OmniLight3D.new()
-		light.position = p + Vector3(0.0, -0.22, 0.0)
-		light.light_color = Color(0.95, 0.98, 1.0)
-		light.light_energy = 1.75
+		light.position = p + Vector3(0.0, -0.36, 0.0)
+		light.light_color = Color(0.96, 0.98, 1.0)
+		light.light_energy = 1.65
 		light.omni_range = 10.5
 		light.shadow_enabled = (i < 2)
 		light.shadow_blur = 1.5
