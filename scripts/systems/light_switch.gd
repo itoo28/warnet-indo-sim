@@ -27,10 +27,11 @@ func _ready() -> void:
 	add_child(indicator_mesh)
 
 	var lbl := Label3D.new()
+	lbl.double_sided = false
 	lbl.text = "SAKLAR LAMPU"
-	lbl.font_size = 24
-	lbl.pixel_size = 0.003
-	lbl.position = Vector3(0.0, 0.16, 0.03)
+	lbl.font_size = 20
+	lbl.pixel_size = 0.0024
+	lbl.position = Vector3(0.0, 0.14, 0.025)
 	add_child(lbl)
 
 	_update_indicator()

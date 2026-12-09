@@ -8,7 +8,7 @@ var visual_root: Node3D
 func _ready() -> void:
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(2.0, 1.05, 1.0)
+	shape.size = Vector3(2.04, 1.05, 1.02)
 	col.shape = shape
 	col.position = Vector3(0.0, 0.525, 0.0)
 	add_child(col)
@@ -24,16 +24,20 @@ func _ready() -> void:
 	var matte_blk := ProceduralMaterials.get_solid("op_black", Color(0.08, 0.09, 0.11), 0.38, 0.15)
 	var glass := ProceduralMaterials.get_glass()
 
+	# NOTE ORIENTATION:
+	# +Z = Customer side (front decorative panel + loket glass partition)
+	# -Z = Operator side (monitors, keyboard, mouse, cash drawer & swivel chair face -Z!)
+
 	# Laminated Cashier Counter with toe-kick & wood countertop overhang
 	_box(Vector3(0.0, 0.05, 0.0), Vector3(1.88, 0.10, 0.84), matte_blk)
 	_box(Vector3(0.0, 0.50, 0.0), Vector3(1.94, 0.82, 0.90), dark_panel)
-	# Decorative horizontal chrome accent strips on front
+	# Decorative horizontal chrome accent strips on customer-facing front (+Z)
 	_box(Vector3(0.0, 0.68, 0.455), Vector3(1.90, 0.025, 0.015), chrome)
 	_box(Vector3(0.0, 0.34, 0.455), Vector3(1.90, 0.025, 0.015), chrome)
-	# Thick varnished tabletop + side privacy cheeks
+	# Thick varnished tabletop
 	_box(Vector3(0.0, 0.94, 0.0), Vector3(2.04, 0.055, 1.00), wood)
 
-	# Glass Loket Partition on front edge (+Z) with left/right aluminum posts & transaction gap at bottom
+	# Glass Loket Partition on customer-facing edge (+Z) with bottom transaction cutout
 	_box(Vector3(-0.96, 1.32, 0.44), Vector3(0.05, 0.74, 0.05), brushed)
 	_box(Vector3(0.96, 1.32, 0.44), Vector3(0.05, 0.74, 0.05), brushed)
 	_box(Vector3(0.0, 1.68, 0.44), Vector3(1.96, 0.04, 0.05), brushed)
@@ -41,28 +45,27 @@ func _ready() -> void:
 	_box(Vector3(-0.62, 1.08, 0.44), Vector3(0.64, 0.22, 0.02), glass)
 	_box(Vector3(0.62, 1.08, 0.44), Vector3(0.64, 0.22, 0.02), glass)
 
-	# Dual Operator Monitors angled smoothly (Billing Primary + CCTV/TokoNet Secondary)
-	_build_monitor(Vector3(-0.34, 0.97, -0.10), 0.0, 0.60, 0.36, "operator")
-	_build_monitor(Vector3(0.28, 0.97, -0.02), -22.0, 0.50, 0.31, "idle")
+	# Dual Operator Monitors facing -Z (toward the operator behind the counter!)
+	_build_monitor(Vector3(0.24, 0.97, 0.14), 180.0, 0.60, 0.36, "operator")
+	_build_monitor(Vector3(-0.36, 0.97, 0.06), 158.0, 0.50, 0.31, "idle")
 
-	# Operator Keyboard + Mousepad + Mouse
-	_box(Vector3(-0.34, 0.978, 0.16), Vector3(0.42, 0.018, 0.14), matte_blk)
-	_box(Vector3(0.02, 0.972, 0.18), Vector3(0.24, 0.006, 0.20), ProceduralMaterials.get_fabric("pad_op", Color(0.10, 0.12, 0.16)))
-	_box(Vector3(0.02, 0.985, 0.17), Vector3(0.065, 0.024, 0.11), matte_blk)
+	# Operator Keyboard + Mousepad + Mouse on operator side (-Z)
+	_box(Vector3(0.24, 0.978, -0.18), Vector3(0.42, 0.018, 0.14), matte_blk)
+	_box(Vector3(-0.12, 0.972, -0.20), Vector3(0.24, 0.006, 0.20), ProceduralMaterials.get_fabric("pad_op", Color(0.10, 0.12, 0.16)))
+	_box(Vector3(-0.12, 0.985, -0.19), Vector3(0.065, 0.024, 0.11), matte_blk)
 
-	# Cash Register Drawer + Thermal Receipt Printer (Printer Struk Billing!)
-	_box(Vector3(0.66, 1.03, 0.06), Vector3(0.40, 0.12, 0.36), brushed)
-	_box(Vector3(0.66, 1.03, 0.245), Vector3(0.34, 0.07, 0.015), chrome)
-	_box(Vector3(0.66, 1.15, 0.02), Vector3(0.16, 0.13, 0.18), matte_blk)
-	# Paper receipt poking out of thermal printer
-	_box(Vector3(0.66, 1.24, 0.05), Vector3(0.075, 0.06, 0.008), ProceduralMaterials.get_solid("receipt", Color(0.96, 0.96, 0.94), 0.8))
+	# Cash Register Drawer + Thermal Receipt Printer on operator's left side (-X), opening toward -Z!
+	_box(Vector3(-0.68, 1.03, -0.04), Vector3(0.40, 0.12, 0.36), brushed)
+	_box(Vector3(-0.68, 1.03, -0.225), Vector3(0.34, 0.07, 0.015), chrome)
+	_box(Vector3(-0.68, 1.15, -0.02), Vector3(0.16, 0.13, 0.18), matte_blk)
+	_box(Vector3(-0.68, 1.24, -0.05), Vector3(0.075, 0.06, 0.008), ProceduralMaterials.get_solid("receipt", Color(0.96, 0.96, 0.94), 0.8))
 
-	# Small ceramic coffee mug (Kopi Hitam Operator!)
-	_cyl(Vector3(-0.76, 1.015, 0.12), 0.042, 0.038, 0.10, ProceduralMaterials.get_solid("mug_w", Color(0.92, 0.92, 0.90), 0.2))
-	_cyl(Vector3(-0.76, 1.06, 0.12), 0.036, 0.036, 0.01, ProceduralMaterials.get_solid("kopi", Color(0.10, 0.06, 0.04), 0.12))
+	# Small ceramic coffee mug (Kopi Hitam Operator!) on operator's right
+	_cyl(Vector3(0.74, 1.015, -0.14), 0.042, 0.038, 0.10, ProceduralMaterials.get_solid("mug_w", Color(0.92, 0.92, 0.90), 0.2))
+	_cyl(Vector3(0.74, 1.06, -0.14), 0.036, 0.036, 0.01, ProceduralMaterials.get_solid("kopi", Color(0.10, 0.06, 0.04), 0.12))
 
-	# Operator Swivel Chair tucked behind desk (-Z side)
-	_build_operator_chair(Vector3(-0.22, 0.0, -0.78))
+	# Operator Swivel Chair behind desk (-Z side, facing +Z toward monitors)
+	_build_operator_chair(Vector3(0.18, 0.0, -0.82))
 
 	# Crisp Signage above Loket
 	var lbl := Label3D.new()
@@ -71,7 +74,7 @@ func _ready() -> void:
 	lbl.pixel_size = 0.004
 	lbl.modulate = Color(1.0, 0.90, 0.30)
 	lbl.outline_size = 8
-	lbl.position = Vector3(0.0, 1.88, 0.44)
+	lbl.position = Vector3(0.0, 1.92, 0.44)
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(lbl)
 
@@ -87,6 +90,7 @@ func _build_monitor(base_pos: Vector3, yaw_deg: float, w: float, h: float, mode:
 	_box_in(holder, Vector3(0.0, 0.01, 0.0), Vector3(0.24, 0.018, 0.18), metal)
 	_cyl_in(holder, Vector3(0.0, 0.11, -0.04), 0.022, 0.026, 0.20, metal)
 	_box_in(holder, Vector3(0.0, 0.29, 0.0), Vector3(w, h, 0.026), bezel)
+	# Screen faces local +Z; rotating holder by 180° makes screen face -Z (operator side)!
 	_box_in(holder, Vector3(0.0, 0.29, 0.015), Vector3(w - 0.03, h - 0.03, 0.006), ProceduralMaterials.get_screen_material(mode))
 
 
