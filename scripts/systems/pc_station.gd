@@ -8,30 +8,32 @@ extends StaticBody3D
 		if is_inside_tree() and Engine.is_editor_hint():
 			_rebuild_all_visuals()
 
-@export_enum("", "monitor_lcd_19", "monitor_gaming_27") var installed_monitor: String = "":
+@export_enum("none", "monitor_lcd_19", "monitor_gaming_27") var installed_monitor: String = "none":
 	set(value):
 		installed_monitor = value
 		if is_inside_tree() and Engine.is_editor_hint():
 			_rebuild_all_visuals()
 
-@export_enum("", "cpu_office", "cpu_gaming_rgb") var installed_cpu: String = "":
+@export_enum("none", "cpu_office", "cpu_gaming_rgb") var installed_cpu: String = "none":
 	set(value):
 		installed_cpu = value
 		if is_inside_tree() and Engine.is_editor_hint():
 			_rebuild_all_visuals()
 
-@export_enum("", "periph_std", "periph_gaming") var installed_peripherals: String = "":
+@export_enum("none", "periph_std", "periph_gaming") var installed_peripherals: String = "none":
 	set(value):
 		installed_peripherals = value
 		if is_inside_tree() and Engine.is_editor_hint():
 			_rebuild_all_visuals()
 
-@export_enum("", "chair_plastik", "chair_gaming") var installed_chair: String = "":
+@export_enum("none", "chair_plastik", "chair_gaming") var installed_chair: String = "none":
 	set(value):
 		installed_chair = value
 		if is_inside_tree() and Engine.is_editor_hint():
 			_rebuild_all_visuals()
 
+var is_ghost_preview: bool = false
+var studio_only_part_id: String = ""
 var station_code: String = "PC-00"
 var pc_tier: int = 1
 var spec_score: int = 0
@@ -42,6 +44,7 @@ var comfort_bonus: float = 0.0
 var is_occupied: bool = false
 var current_customer: Node = null
 var current_package: Dictionary = {}
+var session_start_time: String = "-"
 var remaining_seconds: float = 0.0
 var total_seconds: float = 0.0
 var paid_amount: int = 0
@@ -49,7 +52,8 @@ var paid_amount: int = 0
 var visual_root: Node3D
 var desk_root: Node3D
 var slot_roots: Dictionary = {}
-var slot_highlights: Dictionary = {}
+var slot_preview_root: Node3D = null
+var _preview_cached_part: String = ""
 var screen_mesh: MeshInstance3D = null
 var status_label: Label3D
 var seat_marker: Marker3D
@@ -62,6 +66,13 @@ func configure_item(p_item_id: String) -> void:
 
 
 func _ready() -> void:
+	if is_ghost_preview:
+		if not studio_only_part_id.is_empty():
+			_build_studio_single_part(studio_only_part_id)
+		else:
+			_rebuild_all_visuals()
+		return
+
 	_build_collision_and_markers()
 	_rebuild_all_visuals()
 	if Engine.is_editor_hint():
@@ -76,13 +87,13 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or is_ghost_preview:
 		return
 	GameState.unregister_station(self)
 
 
 func _process(delta: float) -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or is_ghost_preview:
 		return
 	if not is_occupied or GameState.is_ui_open:
 		return
@@ -95,29 +106,35 @@ func _process(delta: float) -> void:
 
 # --- MODULAR PART API ---
 
+func _is_part_empty(val: String) -> bool:
+	return val.is_empty() or val == "none"
+
+
 func get_installed_part(slot_key: String) -> String:
+	var raw: String = ""
 	match slot_key:
 		"monitor":
-			return installed_monitor
+			raw = installed_monitor
 		"cpu":
-			return installed_cpu
+			raw = installed_cpu
 		"peripherals":
-			return installed_peripherals
+			raw = installed_peripherals
 		"chair":
-			return installed_chair
-	return ""
+			raw = installed_chair
+	return "" if _is_part_empty(raw) else raw
 
 
 func set_installed_part_raw(slot_key: String, part_id: String) -> void:
+	var normalized: String = "none" if _is_part_empty(part_id) else part_id
 	match slot_key:
 		"monitor":
-			installed_monitor = part_id
+			installed_monitor = normalized
 		"cpu":
-			installed_cpu = part_id
+			installed_cpu = normalized
 		"peripherals":
-			installed_peripherals = part_id
+			installed_peripherals = normalized
 		"chair":
-			installed_chair = part_id
+			installed_chair = normalized
 
 
 func install_part(part_id: String) -> Dictionary:
@@ -141,22 +158,22 @@ func install_part(part_id: String) -> Dictionary:
 
 func is_complete() -> bool:
 	return (
-		not installed_monitor.is_empty()
-		and not installed_cpu.is_empty()
-		and not installed_peripherals.is_empty()
-		and not installed_chair.is_empty()
+		not _is_part_empty(installed_monitor)
+		and not _is_part_empty(installed_cpu)
+		and not _is_part_empty(installed_peripherals)
+		and not _is_part_empty(installed_chair)
 	)
 
 
 func get_missing_part_names() -> PackedStringArray:
 	var missing := PackedStringArray()
-	if installed_monitor.is_empty():
+	if _is_part_empty(installed_monitor):
 		missing.append("Monitor")
-	if installed_cpu.is_empty():
+	if _is_part_empty(installed_cpu):
 		missing.append("CPU/PC")
-	if installed_peripherals.is_empty():
+	if _is_part_empty(installed_peripherals):
 		missing.append("KB+Mouse")
-	if installed_chair.is_empty():
+	if _is_part_empty(installed_chair):
 		missing.append("Kursi")
 	return missing
 
@@ -175,22 +192,58 @@ func is_available() -> bool:
 	return is_complete() and not is_occupied
 
 
-func set_slot_highlight(slot_key: String, active: bool) -> void:
-	for k in slot_highlights.keys():
-		var mesh_node := slot_highlights[k] as MeshInstance3D
-		if is_instance_valid(mesh_node):
-			mesh_node.visible = active and (k == slot_key)
+func set_slot_highlight(slot_key: String, active: bool, focused: bool = true, preview_part_id: String = "") -> void:
+	if not is_instance_valid(slot_preview_root):
+		return
+	if not active or preview_part_id.is_empty():
+		clear_slot_highlights()
+		return
+
+	if _preview_cached_part != preview_part_id:
+		for c in slot_preview_root.get_children():
+			slot_preview_root.remove_child(c)
+			c.queue_free()
+		_preview_cached_part = preview_part_id
+		match slot_key:
+			"monitor":
+				_build_monitor_visual(slot_preview_root, preview_part_id, true)
+			"cpu":
+				_build_cpu_visual(slot_preview_root, preview_part_id)
+			"peripherals":
+				_build_peripherals_visual(slot_preview_root, preview_part_id)
+			"chair":
+				_build_chair_visual(slot_preview_root, preview_part_id)
+
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.emission_enabled = true
+	if focused:
+		mat.albedo_color = Color(0.10, 0.98, 0.42, 0.56)
+		mat.emission = Color(0.10, 0.98, 0.42)
+		mat.emission_energy_multiplier = 1.4
+	else:
+		mat.albedo_color = Color(0.22, 0.78, 1.0, 0.30)
+		mat.emission = Color(0.20, 0.72, 1.0)
+		mat.emission_energy_multiplier = 0.7
+
+	for mesh_child in slot_preview_root.find_children("*", "MeshInstance3D", true, false):
+		(mesh_child as MeshInstance3D).material_override = mat
+	slot_preview_root.visible = true
 
 
 func clear_slot_highlights() -> void:
-	for k in slot_highlights.keys():
-		var mesh_node := slot_highlights[k] as MeshInstance3D
-		if is_instance_valid(mesh_node):
-			mesh_node.visible = false
+	if is_instance_valid(slot_preview_root):
+		slot_preview_root.visible = false
 
 
 func _recalculate_stats() -> void:
-	var ids: Array[String] = [item_id, installed_monitor, installed_cpu, installed_peripherals, installed_chair]
+	var ids: Array[String] = [
+		item_id,
+		get_installed_part("monitor"),
+		get_installed_part("cpu"),
+		get_installed_part("peripherals"),
+		get_installed_part("chair"),
+	]
 	var total_rate: int = 0
 	var total_power: int = 0
 	var total_comfort: float = 0.0
@@ -225,6 +278,7 @@ func start_billing(npc: Node, pkg: Dictionary, price: int) -> void:
 	is_occupied = true
 	current_customer = npc
 	current_package = pkg
+	session_start_time = TimeManager.get_time_string()
 	total_seconds = float(pkg["real_seconds"])
 	remaining_seconds = total_seconds
 	paid_amount = price
@@ -248,6 +302,7 @@ func force_clear() -> void:
 	is_occupied = false
 	current_customer = null
 	current_package = {}
+	session_start_time = "-"
 	remaining_seconds = 0.0
 	total_seconds = 0.0
 	_refresh_display()
@@ -258,6 +313,7 @@ func _complete_session() -> void:
 	is_occupied = false
 	current_customer = null
 	current_package = {}
+	session_start_time = "-"
 	remaining_seconds = 0.0
 	total_seconds = 0.0
 	_refresh_display()
@@ -397,12 +453,36 @@ func _build_collision_and_markers() -> void:
 	add_child(status_label)
 
 
+func _build_studio_single_part(part_id: String) -> void:
+	visual_root = Node3D.new()
+	visual_root.name = "VisualRoot"
+	add_child(visual_root)
+	var info: Dictionary = ItemCatalog.get_item(part_id)
+	var cat: String = info.get("category", "")
+	match cat:
+		"desk":
+			item_id = part_id
+			desk_root = Node3D.new()
+			visual_root.add_child(desk_root)
+			_build_desk_visual()
+		"monitor":
+			_build_monitor_visual(visual_root, part_id, true)
+		"cpu":
+			_build_cpu_visual(visual_root, part_id)
+		"peripherals":
+			_build_peripherals_visual(visual_root, part_id)
+		"chair":
+			_build_chair_visual(visual_root, part_id)
+
+
 func _rebuild_all_visuals() -> void:
 	if is_instance_valid(visual_root):
+		remove_child(visual_root)
 		visual_root.queue_free()
 	screen_mesh = null
 	slot_roots.clear()
-	slot_highlights.clear()
+	slot_preview_root = null
+	_preview_cached_part = ""
 
 	visual_root = Node3D.new()
 	visual_root.name = "VisualRoot"
@@ -420,7 +500,11 @@ func _rebuild_all_visuals() -> void:
 		slot_roots[slot_key] = sr
 		_rebuild_slot_visual(slot_key)
 
-	_build_slot_highlights()
+	if not is_ghost_preview:
+		slot_preview_root = Node3D.new()
+		slot_preview_root.name = "SlotPreviewHologram"
+		slot_preview_root.visible = false
+		visual_root.add_child(slot_preview_root)
 
 
 func _rebuild_slot_visual(slot_key: String) -> void:
@@ -428,6 +512,7 @@ func _rebuild_slot_visual(slot_key: String) -> void:
 	if not is_instance_valid(sr):
 		return
 	for c in sr.get_children():
+		sr.remove_child(c)
 		c.queue_free()
 	if slot_key == "monitor":
 		screen_mesh = null
@@ -438,39 +523,13 @@ func _rebuild_slot_visual(slot_key: String) -> void:
 
 	match slot_key:
 		"monitor":
-			_build_monitor_visual(sr, part_id)
+			_build_monitor_visual(sr, part_id, false)
 		"cpu":
 			_build_cpu_visual(sr, part_id)
 		"peripherals":
 			_build_peripherals_visual(sr, part_id)
 		"chair":
 			_build_chair_visual(sr, part_id)
-
-
-func _build_slot_highlights() -> void:
-	var hl_mat := StandardMaterial3D.new()
-	hl_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	hl_mat.albedo_color = Color(0.12, 0.95, 0.45, 0.42)
-	hl_mat.emission_enabled = true
-	hl_mat.emission = Color(0.12, 0.95, 0.45)
-	hl_mat.emission_energy_multiplier = 1.1
-
-	var specs: Dictionary = {
-		"monitor": [Vector3(-0.08, 1.00, -0.34), Vector3(0.62, 0.44, 0.16)],
-		"cpu": [Vector3(0.41, 0.98, -0.22), Vector3(0.24, 0.46, 0.46)],
-		"peripherals": [Vector3(-0.08, 0.80, -0.02), Vector3(0.76, 0.12, 0.30)],
-		"chair": [Vector3(0.0, 0.56, 0.58), Vector3(0.56, 1.05, 0.56)],
-	}
-	for k in specs.keys():
-		var mi := MeshInstance3D.new()
-		var b := BoxMesh.new()
-		b.size = specs[k][1]
-		mi.mesh = b
-		mi.material_override = hl_mat
-		mi.position = specs[k][0]
-		mi.visible = false
-		visual_root.add_child(mi)
-		slot_highlights[k] = mi
 
 
 func _build_desk_visual() -> void:
@@ -522,7 +581,7 @@ func _build_desk_visual() -> void:
 	_cyl(desk_root, Vector3(0.16, 0.77, -0.42), 0.032, 0.032, 0.01, steel)
 
 
-func _build_monitor_visual(parent: Node3D, part_id: String) -> void:
+func _build_monitor_visual(parent: Node3D, part_id: String, is_preview: bool = false) -> void:
 	var is_gaming: bool = (part_id == "monitor_gaming_27")
 	var bezel := ProceduralMaterials.get_solid("mon_bezel", Color(0.06, 0.065, 0.075), 0.30, 0.18)
 	var metal := ProceduralMaterials.get_brushed_metal("mon_metal", Color(0.18, 0.19, 0.22), 0.28, 0.76)
@@ -538,7 +597,9 @@ func _build_monitor_visual(parent: Node3D, part_id: String) -> void:
 		# Ultra-slim 27" frameless gaming monitor with subtle red/cyan rear glow & thin chin
 		_box(parent, Vector3(x_pos, 1.03, -0.355), Vector3(0.64, 0.37, 0.022), bezel)
 		_box(parent, Vector3(x_pos, 0.85, -0.348), Vector3(0.64, 0.022, 0.024), metal)
-		screen_mesh = _box(parent, Vector3(x_pos, 1.036, -0.341), Vector3(0.615, 0.34, 0.006), ProceduralMaterials.get_screen_material("idle"))
+		var scr := _box(parent, Vector3(x_pos, 1.036, -0.341), Vector3(0.615, 0.34, 0.006), ProceduralMaterials.get_screen_material("idle"))
+		if not is_preview:
+			screen_mesh = scr
 		# Rear LED ring accent
 		var ring := MeshInstance3D.new()
 		var tor := TorusMesh.new()
@@ -554,7 +615,9 @@ func _build_monitor_visual(parent: Node3D, part_id: String) -> void:
 		_cyl(parent, Vector3(x_pos, 0.776, -0.35), 0.11, 0.12, 0.016, bezel)
 		_cyl(parent, Vector3(x_pos, 0.86, -0.37), 0.020, 0.024, 0.18, metal)
 		_box(parent, Vector3(x_pos, 1.00, -0.35), Vector3(0.47, 0.31, 0.030), bezel)
-		screen_mesh = _box(parent, Vector3(x_pos, 1.005, -0.332), Vector3(0.43, 0.265, 0.006), ProceduralMaterials.get_screen_material("idle"))
+		var scr := _box(parent, Vector3(x_pos, 1.005, -0.332), Vector3(0.43, 0.265, 0.006), ProceduralMaterials.get_screen_material("idle"))
+		if not is_preview:
+			screen_mesh = scr
 
 
 func _build_cpu_visual(parent: Node3D, part_id: String) -> void:

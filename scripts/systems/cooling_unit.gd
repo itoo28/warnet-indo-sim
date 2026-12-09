@@ -10,6 +10,7 @@ extends StaticBody3D
 				c.queue_free()
 			_build_collision_and_visuals()
 
+var is_ghost_preview: bool = false
 var comfort_bonus: float = 18.0
 var daily_power_cost: int = 8000
 var visual_root: Node3D
@@ -21,6 +22,9 @@ func configure_item(p_item_id: String) -> void:
 
 
 func _ready() -> void:
+	if is_ghost_preview:
+		_build_visuals_only()
+		return
 	if Engine.is_editor_hint():
 		_build_collision_and_visuals()
 		return
@@ -33,7 +37,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or is_ghost_preview:
 		return
 	GameState.unregister_cooling(self)
 
@@ -70,6 +74,10 @@ func _build_collision_and_visuals() -> void:
 	col.position = Vector3(0.0, 0.825, 0.0)
 	add_child(col)
 
+	_build_visuals_only()
+
+
+func _build_visuals_only() -> void:
 	visual_root = Node3D.new()
 	visual_root.name = "VisualRoot"
 	add_child(visual_root)
@@ -104,13 +112,15 @@ func _build_standing_ac() -> void:
 	# Black touch control strip + glowing 18°C digital readout
 	_box(Vector3(0.0, 1.18, 0.172), Vector3(0.28, 0.14, 0.015), glass_panel)
 	_box(Vector3(0.10, 1.18, 0.182), Vector3(0.025, 0.025, 0.01), led_mat)
-	var temp := Label3D.new()
-	temp.text = "18°C"
-	temp.font_size = 34
-	temp.pixel_size = 0.0028
-	temp.modulate = Color(0.25, 0.95, 1.0)
-	temp.position = Vector3(-0.02, 1.18, 0.185)
-	visual_root.add_child(temp)
+	if not is_ghost_preview:
+		var temp := Label3D.new()
+		temp.double_sided = false
+		temp.text = "18°C"
+		temp.font_size = 28
+		temp.pixel_size = 0.0022
+		temp.modulate = Color(0.25, 0.95, 1.0)
+		temp.position = Vector3(-0.02, 1.18, 0.185)
+		visual_root.add_child(temp)
 
 
 func _build_standing_fan() -> void:
